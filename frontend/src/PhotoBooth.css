@@ -9,7 +9,7 @@
 .booth-viewfinder {
   position: relative;
   width: 100%;
-  background: var(-s-ink);
+  background: var(--ink);
   border: 4px solid var(--ink);
   border-radius: 16px;
   box-shadow: 6px 6px 0 var(--ink);

@@ -15,7 +15,7 @@ export default function PhotoBooth() {
   const [cameraError, setCameraError] = useState<string | null>(null)
   const [flash, setFlash] = useState(false)
 
-  //console.log('PhotoBooth running, TOTAL_SHOTS =', TOTAL_SHOTS)
+  //console.log('PhotoBooth running, TOTAL_SHOTS =', TOTAL_npSHOTS)
 
   const showCamera = photos.length < TOTAL_SHOTS
 
