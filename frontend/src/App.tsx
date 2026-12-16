@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './App.css'
+import PhotoBooth from './PhotoBooth'
 
 type Screen = 'home' | 'booth'
 
@@ -9,7 +10,7 @@ export default function App() {
   if (screen === 'booth') {
     return (
       <main className="screen">
-        <p>Camera coming in Phase 2</p>
+        <PhotoBooth />
         <button onClick={() => setScreen('home')}>Back</button>
       </main>
     )
@@ -17,8 +18,8 @@ export default function App() {
 
   return (
     <main className="screen">
-      <h1>Jhalak Photobooth</h1>
-      <p>Four photos. One strip.</p>
+      <h1>Jhalak</h1>
+      <p>A mobile photo booth</p>
       <button onClick={() => setScreen('booth')}>Start</button>
     </main>
   )

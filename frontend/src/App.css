@@ -1,15 +1,30 @@
 :root {
-  color-scheme: dark;
+  --bg-top: #232d94;
+  --bg-bottom: #2f63d8;
+  --sky: #7f9cf0;
+  --gold: #f0a929;
+  --pink: #f59aa8;
+  --ember: #e5472a;
+  --cream: #f3ead2;
+  --ink: #0b0b1f;
 }
-
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: #111;
-  color: #f5efe6;
+  color: var(--cream);
+  background: var(--bg-top);
+  /* halftone dots */
+  background-image:
+    /* tiny white specks, each layer on a different tile size so the pattern doesn't look repeated */
+    radial-gradient(1.5px 1.5px at 23px 37px, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 101px 71px, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 157px 129px, rgba(255, 255, 255, 0.7), transparent),
+    /* the sky itself, drawn underneath */
+    linear-gradient(to bottom, var(--bg-top), var(--bg-bottom));
+  background-size: 170px 150px, 230px 190px, 310px 270px, 100% 100%;
   font-family: system-ui, sans-serif;
 }
 
@@ -27,8 +42,9 @@ body {
 button {
   font-size: 1.1rem;
   padding: 0.8rem 2rem;
-  border: 0;
+  border: 3px solid var(--ink);
   border-radius: 999px;
-  background: #f5efe6;
-  color: #111;
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
 }
