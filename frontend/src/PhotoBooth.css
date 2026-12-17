@@ -65,6 +65,17 @@
   border-radius: 8px;
 }
 
+.booth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+button.secondary {
+  background: var(--cream);
+}
+
 button:disabled {
   opacity: 0.6;
   cursor: default;
