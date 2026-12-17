@@ -46,6 +46,12 @@
   to   { opacity: 0; }
 }
 
+.booth-strip {
+  width: min(70vw, 300px);
+  height: auto;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
 .booth-results {
   display: grid;
   grid-template-columns: 1fr 1fr;

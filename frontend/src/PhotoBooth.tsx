@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './PhotoBooth.css'
+import {buildStrip} from './buildStrip'
 
 const TOTAL_SHOTS = 4
 const COUNTDOWN_SECONDS = 3
@@ -14,6 +15,7 @@ export default function PhotoBooth() {
   const [cameraReady, setCameraReady] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
   const [flash, setFlash] = useState(false)
+  const [strip, setStrip] = useState<{ blob: Blob; url: string } | null>(null)
 
   //console.log('PhotoBooth running, TOTAL_SHOTS =', TOTAL_npSHOTS)
 
@@ -22,6 +24,7 @@ export default function PhotoBooth() {
   useEffect(() => {
     if (!showCamera) return
 
+    
     let stream: MediaStream | null = null
     let cancelled = false
 
@@ -47,6 +50,8 @@ export default function PhotoBooth() {
       }
     }
 
+
+
     startCamera()
 
     return () => {
@@ -54,6 +59,14 @@ export default function PhotoBooth() {
       stream?.getTracks().forEach((t) => t.stop())
     }
   }, [showCamera])
+
+      // free the browser memory used by the strip's temporary URL when it's replaced or removed
+    useEffect(() => {
+      const url = strip?.url
+      return () => {
+        if (url) URL.revokeObjectURL(url)
+      }
+    }, [strip])
 
   const snapFrame = (): string | null => {
     const video = videoRef.current
@@ -76,6 +89,7 @@ export default function PhotoBooth() {
     if (!cameraReady) return
     setIsShooting(true)
     setPhotos([])
+    setStrip(null)
     const captured: string[] = []
 
     for (let shot = 0; shot < TOTAL_SHOTS; shot++) {
@@ -95,13 +109,20 @@ export default function PhotoBooth() {
       await sleep(500)
     }
 
+    if(captured.length == TOTAL_SHOTS) {
+      const blob = await buildStrip(captured)
+      setStrip({blob, url: URL.createObjectURL(blob)})
+    }
+
     setIsShooting(false)
   }
 
   const retake = () => {
     setPhotos([])
+    setStrip(null)
     setCameraReady(false) // the new <video> must load before we allow another shoot
   }
+
 
   return (
     <div className="booth">
@@ -133,12 +154,16 @@ export default function PhotoBooth() {
         <button onClick={retake}>Retake</button>
       )}
 
-      {photos.length > 0 && (
-        <div className="booth-results">
-          {photos.map((src, i) => (
-            <img key={i} src={src} alt={`Shot ${i + 1}`} />
-          ))}
-        </div>
+      {strip ? (
+        <img className="booth-strip" src={strip.url} alt="Your photo strip" />
+      ) : (
+        photos.length > 0 && (
+          <div className="booth-results">
+            {photos.map((src, i) => (
+              <img key={i} src={src} alt={`Shot ${i + 1}`} />
+            ))}
+          </div>
+        )
       )}
     </div>
   )
