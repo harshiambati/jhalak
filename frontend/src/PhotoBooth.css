@@ -35,15 +35,17 @@
 }
 
 .booth-flash {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 1000;
+  pointer-events: none;
   background: #fff;
-  animation: booth-flash 0.15s ease-out forwards;
+  animation: booth-flash 1.0s ease-out forwards;
 }
 
 @keyframes booth-flash {
-  from { opacity: 1; }
-  to   { opacity: 0; }
+  0%, 80% { opacity: 1; }
+  100%   { opacity: 0; }
 }
 
 .booth-strip {

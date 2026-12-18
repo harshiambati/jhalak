@@ -149,14 +149,16 @@ export default function PhotoBooth() {
       }
       setCountdown(null)
 
-      const img = snapFrame()
       setFlash(true)
-      setTimeout(() => setFlash(false), 150)
+      await sleep(1000)
+      const img = snapFrame()
+
+      //setTimeout(() => setFlash(false), 1000) 
       if (img) {
         captured.push(img)
         setPhotos([...captured])
       }
-      await sleep(500)
+      await sleep(1000)
     }
 
     if (captured.length === TOTAL_SHOTS) {
@@ -194,6 +196,8 @@ export default function PhotoBooth() {
 
   return (
     <div className="booth">
+
+      {flash && <div className="booth-flash" onAnimationEnd={() => setFlash(false)} />}
       {showCamera && (
         <div className="booth-viewfinder">
           <video
@@ -204,7 +208,7 @@ export default function PhotoBooth() {
             onLoadedMetadata={() => setCameraReady(true)}
           />
           {countdown !== null && <div className="booth-countdown">{countdown}</div>}
-          {flash && <div className="booth-flash" />}
+          
         </div>
       )}
 
