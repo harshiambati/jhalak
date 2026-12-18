@@ -44,7 +44,7 @@
 }
 
 @keyframes booth-flash {
-  0%, 80% { opacity: 1; }
+  0%, 100% { opacity: 1; }
   100%   { opacity: 0; }
 }
 

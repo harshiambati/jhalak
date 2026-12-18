@@ -4,6 +4,8 @@ import { buildStrip } from './buildStrip'
 
 const TOTAL_SHOTS = 4
 const COUNTDOWN_SECONDS = 3
+const FLASH_LEAD_MS = 500 // how long the screen stays white before the photo is taken
+const PAUSE_MS = 800 
 
 const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms))
 
@@ -60,17 +62,18 @@ function downloadStrip(blob: Blob): void {
 
 export default function PhotoBooth() {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [photos, setPhotos] = useState<string[]>([])
+  const [shotCount, setShotCount] = useState(0)
   const [countdown, setCountdown] = useState<number | null>(null)
   const [isShooting, setIsShooting] = useState(false)
+  const [isBuilding, setIsBuilding] = useState(false)
   const [cameraReady, setCameraReady] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
   const [flash, setFlash] = useState(false)
   const [strip, setStrip] = useState<{ blob: Blob; url: string } | null>(null)
-  const [message, setMessage] = useState<string | null>(null) // NEW
+  const [message, setMessage] = useState<string | null>(null)
 
-  const showCamera = photos.length < TOTAL_SHOTS
-  const canShare = strip ? canShareStrip(strip.blob) : false // NEW
+  const showCamera = shotCount < TOTAL_SHOTS
+  const canShare = strip ? canShareStrip(strip.blob) : false
 
   // camera effect
   useEffect(() => {
@@ -137,9 +140,9 @@ export default function PhotoBooth() {
   const startBooth = async () => {
     if (!cameraReady) return
     setIsShooting(true)
-    setPhotos([])
+    setShotCount(0)
     setStrip(null)
-    setMessage(null) // NEW
+    setMessage(null)
     const captured: string[] = []
 
     for (let shot = 0; shot < TOTAL_SHOTS; shot++) {
@@ -149,34 +152,43 @@ export default function PhotoBooth() {
       }
       setCountdown(null)
 
-      setFlash(true)
-      await sleep(1000)
-      const img = snapFrame()
+      setFlash(true)               // the screen goes white and lights your face
+      await sleep(FLASH_LEAD_MS)   // wait while it's bright
+      const img = snapFrame()      // the photo is taken DURING the flash
+      setFlash(false)              // now fade out
 
-      //setTimeout(() => setFlash(false), 1000) 
-      if (img) {
-        captured.push(img)
-        setPhotos([...captured])
-      }
-      await sleep(1000)
+      if (!img) break
+      captured.push(img)
+      setShotCount(captured.length)
+      if (shot < TOTAL_SHOTS - 1) await sleep(PAUSE_MS)
     }
 
     if (captured.length === TOTAL_SHOTS) {
-      const blob = await buildStrip(captured)
-      setStrip({ blob, url: URL.createObjectURL(blob) })
+      setIsBuilding(true)
+      try {
+        const blob = await buildStrip(captured)
+        setStrip({ blob, url: URL.createObjectURL(blob) })
+      } catch (err) {
+        console.error('Strip failed:', err)
+        setMessage("Couldn't build your strip. Tap Retake to try again.")
+      } finally {
+        setIsBuilding(false)
+      }
+    } else {
+      setMessage("Couldn't take the photo. Try again.")
     }
 
     setIsShooting(false)
   }
 
   const retake = () => {
-    setPhotos([])
+    setShotCount(0)
     setStrip(null)
-    setMessage(null) // NEW
+    setMessage(null)
     setCameraReady(false) // the new <video> must load before we allow another shoot
   }
 
-  // NEW: the share call has to happen right inside the tap, with no slow await before it
+  // the share call has to happen right inside the tap, with no slow await before it
   const handleShare = async () => {
     if (!strip) return
     try {
@@ -187,7 +199,6 @@ export default function PhotoBooth() {
     }
   }
 
-  // NEW
   const handleDownload = () => {
     if (!strip) return
     downloadStrip(strip.blob)
@@ -196,8 +207,8 @@ export default function PhotoBooth() {
 
   return (
     <div className="booth">
+      <div className={flash ? 'booth-flash on' : 'booth-flash'} />
 
-      {flash && <div className="booth-flash" onAnimationEnd={() => setFlash(false)} />}
       {showCamera && (
         <div className="booth-viewfinder">
           <video
@@ -207,8 +218,10 @@ export default function PhotoBooth() {
             muted
             onLoadedMetadata={() => setCameraReady(true)}
           />
+          <div className="booth-counter" role="status">
+            {shotCount} / {TOTAL_SHOTS}
+          </div>
           {countdown !== null && <div className="booth-countdown">{countdown}</div>}
-          
         </div>
       )}
 
@@ -217,28 +230,21 @@ export default function PhotoBooth() {
       {showCamera ? (
         <button onClick={startBooth} disabled={isShooting || !cameraReady}>
           {isShooting
-            ? `Photo ${photos.length + 1} of ${TOTAL_SHOTS}…`
+            ? `Photo ${shotCount + 1} of ${TOTAL_SHOTS}…`
             : cameraReady
               ? 'Start Photobooth'
               : 'Starting camera…'}
         </button>
       ) : (
-        <button onClick={retake}>Retake</button>
+        <button onClick={retake} disabled={isBuilding}>
+          Retake
+        </button>
       )}
 
-      {strip ? (
-        <img className="booth-strip" src={strip.url} alt="Your photo strip" />
-      ) : (
-        photos.length > 0 && (
-          <div className="booth-results">
-            {photos.map((src, i) => (
-              <img key={i} src={src} alt={`Shot ${i + 1}`} />
-            ))}
-          </div>
-        )
-      )}
+      {isBuilding && <p role="status">Developing your strip…</p>}
 
-      {/* NEW: save and download buttons */}
+      {strip && <img className="booth-strip" src={strip.url} alt="Your photo strip" />}
+
       {strip && (
         <div className="booth-actions">
           {canShare && <button onClick={handleShare}>Save / Share</button>}
@@ -248,7 +254,6 @@ export default function PhotoBooth() {
         </div>
       )}
 
-      {/* NEW */}
       {message && <p role="status">{message}</p>}
     </div>
   )
